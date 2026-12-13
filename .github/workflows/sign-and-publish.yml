@@ -1,0 +1,117 @@
+name: Sign and publish iPhone Web Clip profile
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/sign-and-publish.yml"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build-sign-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check signing secrets
+        env:
+          P12_BASE64: ${{ secrets.P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
+        run: |
+          test -n "$P12_BASE64" || { echo "Missing P12_BASE64 secret"; exit 1; }
+          test -n "$P12_PASSWORD" || { echo "Missing P12_PASSWORD secret"; exit 1; }
+
+      - name: Create and sign configuration profile
+        env:
+          P12_BASE64: ${{ secrets.P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mkdir -p site
+          printf '%s' "$P12_BASE64" | base64 --decode > signing.p12
+          openssl pkcs12 -legacy -in signing.p12 -passin env:P12_PASSWORD -clcerts -nokeys -out signer-cert.pem
+          openssl pkcs12 -legacy -in signing.p12 -passin env:P12_PASSWORD -nocerts -nodes -out signer-key.pem
+          openssl x509 -in signer-cert.pem -noout
+          cat > site/LinghunXZ-unsigned.mobileconfig <<'PROFILE'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>PayloadContent</key>
+            <array>
+              <dict>
+                <key>FullScreen</key>
+                <false/>
+                <key>IsRemovable</key>
+                <true/>
+                <key>Label</key>
+                <string>灵魂序章</string>
+                <key>PayloadDescription</key>
+                <string>将灵魂序章添加到主屏幕</string>
+                <key>PayloadDisplayName</key>
+                <string>灵魂序章</string>
+                <key>PayloadIdentifier</key>
+                <string>com.linghunxz.webclip</string>
+                <key>PayloadType</key>
+                <string>com.apple.webClip.managed</string>
+                <key>PayloadUUID</key>
+                <string>9D4C9D2E-8A52-4F7A-9E8C-7D9B1A5E3C21</string>
+                <key>PayloadVersion</key>
+                <integer>1</integer>
+                <key>Precomposed</key>
+                <true/>
+                <key>URL</key>
+                <string>https://linghunxz.com</string>
+              </dict>
+            </array>
+            <key>PayloadDescription</key>
+            <string>灵魂序章 iPhone 主屏幕网页快捷方式</string>
+            <key>PayloadDisplayName</key>
+            <string>灵魂序章</string>
+            <key>PayloadIdentifier</key>
+            <string>com.linghunxz.profile</string>
+            <key>PayloadOrganization</key>
+            <string>LinghunXZ</string>
+            <key>PayloadRemovalDisallowed</key>
+            <false/>
+            <key>PayloadType</key>
+            <string>Configuration</string>
+            <key>PayloadUUID</key>
+            <string>6B0D3A6E-8B0B-4B7D-9F6B-2A4D8E1C5F70</string>
+            <key>PayloadVersion</key>
+            <integer>1</integer>
+          </dict>
+          </plist>
+          PROFILE
+          openssl smime -sign -binary -nodetach -in site/LinghunXZ-unsigned.mobileconfig -signer signer-cert.pem -inkey signer-key.pem -outform DER -out site/LinghunXZ.mobileconfig
+          openssl smime -verify -inform DER -in site/LinghunXZ.mobileconfig -content site/LinghunXZ-unsigned.mobileconfig -noverify -out /dev/null
+          rm -f signing.p12 signer-cert.pem signer-key.pem site/LinghunXZ-unsigned.mobileconfig
+          cat > site/index.html <<'HTML'
+          <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>灵魂序章 iPhone 安装</title><body style="font-family:-apple-system,BlinkMacSystemFont,sans-serif;padding:32px;line-height:1.6"><h1>灵魂序章</h1><p>点击下方链接，在 iPhone Safari 中下载并安装主屏幕网页快捷方式。</p><p><a href="./LinghunXZ.mobileconfig">下载 iPhone 安装描述文件</a></p></body></html>
+          HTML
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
