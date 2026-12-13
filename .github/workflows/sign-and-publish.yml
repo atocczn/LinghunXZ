@@ -42,7 +42,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p site
-          printf '%s' "$P12_BASE64" | base64 --decode > signing.p12
+          printf '%s' "$P12_BASE64" | tr -d '[:space:]' | base64 --decode > signing.p12
           openssl pkcs12 -legacy -in signing.p12 -passin env:P12_PASSWORD -clcerts -nokeys -out signer-cert.pem
           openssl pkcs12 -legacy -in signing.p12 -passin env:P12_PASSWORD -nocerts -nodes -out signer-key.pem
           openssl x509 -in signer-cert.pem -noout
