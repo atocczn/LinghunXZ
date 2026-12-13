@@ -42,7 +42,11 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p site
-          printf '%s' "$P12_BASE64" | tr -d '[:space:]' | base64 --decode > signing.p12
+          # Accept plain Base64 or a data-URL copied from a mobile app; discard whitespace and non-Base64 characters.
+          P12_DATA="$P12_BASE64"
+          case "$P12_DATA" in data:*base64,*) P12_DATA="${P12_DATA#data:*base64,}" ;; esac
+          printf '%s' "$P12_DATA" | tr -cd 'A-Za-z0-9+/=' | base64 --decode > signing.p12
+          test -s signing.p12 || { echo "Decoded P12 file is empty; check P12_BASE64"; exit 1; }
           openssl pkcs12 -legacy -in signing.p12 -passin env:P12_PASSWORD -clcerts -nokeys -out signer-cert.pem
           openssl pkcs12 -legacy -in signing.p12 -passin env:P12_PASSWORD -nocerts -nodes -out signer-key.pem
           openssl x509 -in signer-cert.pem -noout
