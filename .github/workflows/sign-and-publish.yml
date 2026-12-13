@@ -121,7 +121,7 @@ jobs:
                       if "manifest" in rel: self.manifests.append(urllib.parse.urljoin(page,a["href"]))
                   if tag.lower()=="meta" and a.get("content") and a.get("property","").lower() in ("og:image","twitter:image"):
                       self.meta.append(urllib.parse.urljoin(page,a["content"]))
-          candidates=[]
+          candidates=[(0,"https://cdn.imagetourls.com/uploads/tyImg/R9xXCVvW.png")]
           def get(url):
               req=urllib.request.Request(url,headers={"User-Agent":"Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1"})
               with urllib.request.urlopen(req,timeout=20) as r: return r.geturl(),r.read(4_000_000)
