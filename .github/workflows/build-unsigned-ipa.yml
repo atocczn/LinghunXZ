@@ -24,7 +24,16 @@ jobs:
 
       - name: Prepare uploaded app icon
         run: |
-          test -f Sources/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+          mkdir -p Sources/Assets.xcassets/AppIcon.appiconset
+          if [ -f Sources/Assets.xcassets/AppIcon.appiconset/AppIcon.png ]; then
+            echo "Using icon already in AppIcon asset folder"
+          elif [ -f IMG_8946.png ]; then
+            cp IMG_8946.png Sources/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+          else
+            echo "PNG icon not found. Available PNG files:"
+            find . -type f -iname '*.png' -not -path './.git/*' -print
+            exit 1
+          fi
           sips -z 1024 1024 Sources/Assets.xcassets/AppIcon.appiconset/AppIcon.png
           file Sources/Assets.xcassets/AppIcon.appiconset/AppIcon.png
 
