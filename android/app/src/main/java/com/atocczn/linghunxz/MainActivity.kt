@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.view.View
@@ -38,14 +39,14 @@ class MainActivity : Activity() {
         window.statusBarColor = Color.BLACK
         window.navigationBarColor = Color.BLACK
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        window.attributes = window.attributes.apply {
-            layoutInDisplayCutoutMode =
-                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            window.attributes = window.attributes.apply {
+                layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
         }
 
-        container = FrameLayout(this).apply {
-            setBackgroundColor(Color.BLACK)
-        }
+        container = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
         webView = WebView(this).apply {
             setBackgroundColor(Color.BLACK)
             settings.javaScriptEnabled = true
@@ -64,7 +65,9 @@ class MainActivity : Activity() {
             settings.setSupportZoom(false)
             settings.builtInZoomControls = false
             settings.displayZoomControls = false
-            settings.safeBrowsingEnabled = true
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                settings.safeBrowsingEnabled = true
+            }
             isVerticalScrollBarEnabled = false
             isHorizontalScrollBarEnabled = false
             overScrollMode = View.OVER_SCROLL_NEVER
@@ -118,16 +121,11 @@ class MainActivity : Activity() {
             }
 
             override fun onHideCustomView() {
-                customView?.let { container.removeView(it) }
-                customView = null
-                webView.visibility = View.VISIBLE
-                customViewCallback?.onCustomViewHidden()
-                customViewCallback = null
-                enterImmersiveMode()
+                hideCustomView()
             }
         }
 
-        webView.setDownloadListener(DownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
+        webView.setDownloadListener(DownloadListener { url, userAgent, _, mimeType, _ ->
             try {
                 val request = DownloadManager.Request(Uri.parse(url))
                     .setMimeType(mimeType)
@@ -163,6 +161,15 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun hideCustomView() {
+        customView?.let { container.removeView(it) }
+        customView = null
+        webView.visibility = View.VISIBLE
+        customViewCallback?.onCustomViewHidden()
+        customViewCallback = null
+        enterImmersiveMode()
+    }
+
     private fun enterImmersiveMode() {
         val controller = WindowInsetsControllerCompat(window, window.decorView)
         controller.systemBarsBehavior =
@@ -194,7 +201,7 @@ class MainActivity : Activity() {
     @Deprecated("Deprecated in Android API")
     override fun onBackPressed() {
         if (customView != null) {
-            webView.webChromeClient?.onHideCustomView()
+            hideCustomView()
         } else if (::webView.isInitialized && webView.canGoBack()) {
             webView.goBack()
         } else {
