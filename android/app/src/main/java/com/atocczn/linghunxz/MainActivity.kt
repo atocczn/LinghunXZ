@@ -189,7 +189,8 @@ class MainActivity : Activity() {
     }
 
     override fun onPause() {
-        if (::webView.isInitialized) webView.onPause()
+        // Do not explicitly pause WebView when the user briefly switches apps.
+        // Android may still throttle or terminate background WebView processes.
         super.onPause()
     }
 
