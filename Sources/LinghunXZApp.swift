@@ -7,6 +7,7 @@ struct LinghunXZApp: App {
         WindowGroup {
             GameWebView()
                 .ignoresSafeArea(edges: .bottom)
+        }
     }
 }
 
