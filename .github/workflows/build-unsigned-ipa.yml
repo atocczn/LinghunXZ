@@ -22,6 +22,14 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
 
+      - name: Download app icon
+        run: |
+          mkdir -p Sources/Assets.xcassets/AppIcon.appiconset
+          curl -fL --retry 3 --retry-delay 2 \
+            "https://cdn.imagetourls.com/uploads/tyImg/R9xXCVvW.png" \
+            -o Sources/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+          file Sources/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+
       - name: Generate Xcode project
         run: xcodegen generate
 
