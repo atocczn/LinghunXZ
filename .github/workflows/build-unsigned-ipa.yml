@@ -28,6 +28,7 @@ jobs:
           curl -fL --retry 3 --retry-delay 2 \
             "https://cdn.imagetourls.com/uploads/tyImg/R9xXCVvW.png" \
             -o Sources/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+          sips -z 1024 1024 Sources/Assets.xcassets/AppIcon.appiconset/AppIcon.png
           file Sources/Assets.xcassets/AppIcon.appiconset/AppIcon.png
 
       - name: Generate Xcode project
