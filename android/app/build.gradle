@@ -17,6 +17,8 @@ android {
 
     buildTypes {
         release {
+            // Debug-key signing makes this cloud-built APK directly installable for testing.
+            signingConfig signingConfigs.debug
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
