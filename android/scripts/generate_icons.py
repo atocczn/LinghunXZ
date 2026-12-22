@@ -2,7 +2,7 @@
 from pathlib import Path
 from PIL import Image, ImageOps
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "IMG_8946.png"
 RES = ROOT / "android/app/src/main/res"
 
