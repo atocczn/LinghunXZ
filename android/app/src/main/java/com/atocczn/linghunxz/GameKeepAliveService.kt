@@ -8,22 +8,43 @@ import android.app.Service
 import android.content.Intent
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 
 class GameKeepAliveService : Service() {
+    private var wakeLock: PowerManager.WakeLock? = null
+
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
         startForeground(NOTIFICATION_ID, buildNotification())
+
+        // Keep the CPU awake while the foreground service is active so the
+        // game host has a better chance to maintain timers and network activity.
+        val powerManager = getSystemService(POWER_SERVICE) as PowerManager
+        wakeLock = powerManager.newWakeLock(
+            PowerManager.PARTIAL_WAKE_LOCK,
+            "LinghunXZ:GameKeepAlive"
+        ).apply {
+            setReferenceCounted(false)
+            acquire()
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         // Sticky restart asks Android to recreate the service if it is reclaimed.
-        // It cannot prevent force-stop, OEM task killers, or server-side disconnects.
+        // It cannot prevent force-stop, OEM task killers, WebView throttling,
+        // or server-side disconnects.
         return START_STICKY
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onDestroy() {
+        wakeLock?.let { if (it.isHeld) it.release() }
+        wakeLock = null
+        super.onDestroy()
+    }
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -32,7 +53,7 @@ class GameKeepAliveService : Service() {
                 "灵魂序章后台运行",
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "降低切换应用时游戏宿主进程被回收的概率"
+                description = "切换应用时尽量保持游戏运行"
                 setShowBadge(false)
             }
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
@@ -51,7 +72,7 @@ class GameKeepAliveService : Service() {
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_notify_sync)
             .setContentTitle("灵魂序章正在后台运行")
-            .setContentText("切换应用时尽量保持游戏连接")
+            .setContentText("后台保持服务已开启，可能增加耗电")
             .setContentIntent(openApp)
             .setOngoing(true)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
