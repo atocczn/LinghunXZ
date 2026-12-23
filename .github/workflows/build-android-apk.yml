@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   build:
-    name: Build full-screen Android APK
+    name: Build three independent Android APKs
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -46,22 +46,26 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Build release APK
+      - name: Build all three release APKs
         working-directory: android
         run: gradle --no-daemon :app:assembleRelease
 
-      - name: Calculate APK checksum
+      - name: Verify APKs and calculate checksums
         run: |
-          APK="android/app/build/outputs/apk/release/app-release.apk"
-          test -f "$APK"
-          sha256sum "$APK" > "$APK.sha256"
+          set -e
+          APK_DIR="android/app/build/outputs/apk"
+          find "$APK_DIR" -type f -name "*.apk" -print
+          test "$(find "$APK_DIR" -type f -name "*.apk" | wc -l)" -eq 3
+          while IFS= read -r apk; do
+            sha256sum "$apk" > "$apk.sha256"
+          done < <(find "$APK_DIR" -type f -name "*.apk")
 
-      - name: Upload APK artifact
+      - name: Upload three APKs
         uses: actions/upload-artifact@v4
         with:
-          name: LinghunXZ-Android-APK
+          name: LinghunXZ-Android-Three-APKs
           path: |
-            android/app/build/outputs/apk/release/app-release.apk
-            android/app/build/outputs/apk/release/app-release.apk.sha256
+            android/app/build/outputs/apk/**/*.apk
+            android/app/build/outputs/apk/**/*.apk.sha256
           if-no-files-found: error
           retention-days: 30
