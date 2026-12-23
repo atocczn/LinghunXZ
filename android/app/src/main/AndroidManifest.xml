@@ -15,8 +15,8 @@
             android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|uiMode"
             android:exported="true"
             android:launchMode="singleTop"
-            android:screenOrientation="sensor"
-            android:resizeableActivity="true">
+            android:screenOrientation="portrait"
+            android:resizeableActivity="false">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
