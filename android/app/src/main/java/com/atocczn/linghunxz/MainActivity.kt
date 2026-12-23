@@ -35,6 +35,7 @@ class MainActivity : Activity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        startKeepAliveService()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         window.statusBarColor = Color.BLACK
         window.navigationBarColor = Color.BLACK
@@ -68,6 +69,8 @@ class MainActivity : Activity() {
             settings.displayZoomControls = false
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 settings.safeBrowsingEnabled = true
+                // Keep the WebView renderer at bound priority while this Activity is not visible.
+                setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_BOUND, false)
             }
             isVerticalScrollBarEnabled = false
             isHorizontalScrollBarEnabled = false
@@ -154,9 +157,21 @@ class MainActivity : Activity() {
         )
         setContentView(container)
         enterImmersiveMode()
-
-        // Always request the live website on app launch; cookies and DOM storage remain enabled.
+        // Always request the live website on app launch; each package has isolated login storage.
         webView.loadUrl(GAME_URL)
+    }
+
+    private fun startKeepAliveService() {
+        val intent = Intent(this, GameKeepAliveService::class.java)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(intent)
+            } else {
+                startService(intent)
+            }
+        } catch (_: Exception) {
+            // The game remains usable even if the device disallows the foreground service.
+        }
     }
 
     private fun hideCustomView() {
@@ -188,7 +203,8 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         // Do not explicitly pause WebView when the user briefly switches apps.
-        // Android may still throttle or terminate background WebView processes.
+        // The foreground service and renderer priority reduce process pressure, but cannot
+        // guarantee JavaScript execution or network sessions continue indefinitely.
         super.onPause()
     }
 
