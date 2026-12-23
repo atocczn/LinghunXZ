@@ -57,7 +57,8 @@ class MainActivity : Activity() {
             settings.setSupportMultipleWindows(false)
             settings.useWideViewPort = true
             settings.loadWithOverviewMode = false
-            settings.cacheMode = WebSettings.LOAD_DEFAULT
+            // Prefer fresh website resources so published game updates are not hidden by WebView's HTTP cache.
+            settings.cacheMode = WebSettings.LOAD_NO_CACHE
             settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             settings.allowFileAccess = false
             settings.allowContentAccess = false
@@ -154,11 +155,8 @@ class MainActivity : Activity() {
         setContentView(container)
         enterImmersiveMode()
 
-        if (savedInstanceState == null) {
-            webView.loadUrl(GAME_URL)
-        } else {
-            webView.restoreState(savedInstanceState)
-        }
+        // Always request the live website on app launch; cookies and DOM storage remain enabled.
+        webView.loadUrl(GAME_URL)
     }
 
     private fun hideCustomView() {
@@ -192,11 +190,6 @@ class MainActivity : Activity() {
         // Do not explicitly pause WebView when the user briefly switches apps.
         // Android may still throttle or terminate background WebView processes.
         super.onPause()
-    }
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        if (::webView.isInitialized) webView.saveState(outState)
-        super.onSaveInstanceState(outState)
     }
 
     @Deprecated("Deprecated in Android API")
