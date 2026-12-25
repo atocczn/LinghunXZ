@@ -6,7 +6,9 @@ struct LinghunXZApp: App {
     var body: some Scene {
         WindowGroup {
             GameWebView()
-                .ignoresSafeArea(edges: .bottom)
+                .ignoresSafeArea()
+                .statusBarHidden(true)
+                .preferredColorScheme(.dark)
         }
     }
 }
@@ -14,13 +16,24 @@ struct LinghunXZApp: App {
 struct GameWebView: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .default()
+
         let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = context.coordinator
         webView.uiDelegate = context.coordinator
         webView.configuration.mediaTypesRequiringUserActionForPlayback = []
         webView.allowsBackForwardNavigationGestures = true
+        webView.allowsLinkPreview = false
         webView.scrollView.contentInsetAdjustmentBehavior = .never
-        webView.load(URLRequest(url: URL(string: "https://linghunxz.com")!))
+        webView.scrollView.contentInset = .zero
+        webView.scrollView.scrollIndicatorInsets = .zero
+        webView.isOpaque = true
+        webView.backgroundColor = .black
+        webView.scrollView.backgroundColor = .black
+
+        if let url = URL(string: "https://linghunxz.com") {
+            webView.load(URLRequest(url: url, cachePolicy: .useProtocolCachePolicy, timeoutInterval: 30))
+        }
         return webView
     }
 
@@ -40,6 +53,11 @@ struct GameWebView: UIViewRepresentable {
                 webView.load(URLRequest(url: url))
             }
             return nil
+        }
+
+        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+            // Recover if iOS terminates the WebKit content process under memory pressure.
+            webView.reload()
         }
     }
 }
