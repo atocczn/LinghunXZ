@@ -6,8 +6,9 @@ struct LinghunXZApp: App {
     var body: some Scene {
         WindowGroup {
             GameWebView()
-                .ignoresSafeArea()
+                .ignoresSafeArea(.all)
                 .statusBarHidden(true)
+                .persistentSystemOverlays(.hidden)
                 .preferredColorScheme(.dark)
         }
     }
@@ -56,7 +57,6 @@ struct GameWebView: UIViewRepresentable {
         }
 
         func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-            // Recover if iOS terminates the WebKit content process under memory pressure.
             webView.reload()
         }
     }
