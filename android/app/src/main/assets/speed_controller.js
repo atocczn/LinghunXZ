@@ -7,7 +7,8 @@
   // LayaAir bridge: its documented main clock is exposed as Laya.timer.scale.
   let layaTimer = null;
   let layaBaseScale = 1;
-  let layaDetectedAt = 0;
+  let layaLastAppliedScale = null;
+  let layaLastAppliedMultiplier = 1;
   function findLayaTimer() {
     const candidates = [window.Laya, window.laya];
     for (const engine of candidates) {
@@ -16,8 +17,9 @@
         if (timer && typeof timer.scale === 'number' && Number.isFinite(timer.scale)) {
           if (timer !== layaTimer) {
             layaTimer = timer;
-            layaBaseScale = timer.scale || 1;
-            layaDetectedAt = Date.now();
+            layaBaseScale = timer.scale;
+            layaLastAppliedScale = null;
+            layaLastAppliedMultiplier = 1;
           }
           return timer;
         }
@@ -26,8 +28,18 @@
     return null;
   }
   const frameLayaStatus = new Map();
+  function measureLayaScale(timer) {
+    try {
+      const delta = Number(timer && timer.delta);
+      const unscaled = Number(timer && timer.unscaledDelta);
+      if (Number.isFinite(delta) && Number.isFinite(unscaled) && unscaled > 0) {
+        return delta / unscaled;
+      }
+    } catch (_) {}
+    return null;
+  }
   function applyLayaScale() {
-    // Apply in the top frame, then broadcast the same multiplier to injected child-frame bridges.
+    // Apply the requested multiplier in this frame and propagate it to game iframes.
     try {
       if (typeof window.__lhxzApplySpeed === 'function') {
         window.__lhxzApplySpeed(state.speed, state.active);
@@ -36,16 +48,35 @@
     const timer = findLayaTimer();
     if (timer) {
       try {
-        timer.scale = state.active ? layaBaseScale * state.speed : layaBaseScale;
-        return true;
+        const current = Number(timer.scale);
+        const multiplier = state.active ? state.speed : 1;
+        if (Number.isFinite(current)) {
+          if (layaLastAppliedScale === null) {
+            if (!state.active) layaBaseScale = current;
+          } else if (Math.abs(current - layaLastAppliedScale) > 0.0001) {
+            // Rebase if the game itself changes its clock while the speed controller is active.
+            layaBaseScale = state.active
+              ? current / Math.max(0.0001, layaLastAppliedMultiplier)
+              : current;
+          }
+        }
+        const target = layaBaseScale * multiplier;
+        timer.scale = target;
+        layaLastAppliedScale = target;
+        layaLastAppliedMultiplier = multiplier;
+        return { found: true, target, measured: measureLayaScale(timer) };
       } catch (_) {}
     }
-    return Array.from(frameLayaStatus.values()).some(Boolean);
+    const frames = Array.from(frameLayaStatus.values()).filter(item => item && item.found);
+    const measured = frames.find(item => Number.isFinite(item.measuredScale));
+    return frames.length
+      ? { found: true, target: measured && measured.targetScale, measured: measured && measured.measuredScale }
+      : { found: false, target: null, measured: null };
   }
   window.addEventListener('message', event => {
     const data = event && event.data;
     if (data && data.__lhxzSpeedBridge === true && data.type === 'status' && typeof data.id === 'string') {
-      frameLayaStatus.set(data.id, !!data.found);
+      frameLayaStatus.set(data.id, { found: !!data.found, targetScale: data.targetScale, measuredScale: data.measuredScale, updatedAt: Date.now() });
     }
   });
   const host = document.createElement('div');
@@ -83,10 +114,12 @@
     for (const animation of Array.from(managed)) {
       if (animation.playState === 'finished' || !animations.includes(animation)) managed.delete(animation);
     }
-    const layaOk = applyLayaScale();
+    const laya = applyLayaScale();
     const d = window.__lhxzDiagnostics;
-    if (layaOk) {
-      hint.textContent = '已探测到 LayaAir 时钟（含子页面）；倍率 ' + (state.active ? state.speed.toFixed(1) + '×' : '1.0×');
+    if (laya.found) {
+      const targetText = Number.isFinite(laya.target) ? laya.target.toFixed(1) + '×' : (state.active ? state.speed.toFixed(1) + '×' : '1.0×');
+      const measuredText = Number.isFinite(laya.measured) ? laya.measured.toFixed(2) + '×' : '采样中';
+      hint.textContent = 'Laya时钟 目标 ' + targetText + '｜实测 ' + measuredText;
     } else if (animations.length) {
       hint.textContent = '网页动画 ' + animations.length + ' 项；倍率已作用于这些动画';
     } else if (d) {
