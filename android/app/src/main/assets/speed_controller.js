@@ -95,7 +95,7 @@
   root.appendChild(style);
   const panel = document.createElement('div');
   panel.className = 'panel';
-  panel.innerHTML = '<div class="head"><span>⚡ 加速器</span><button class="collapse" aria-label="收起">−</button></div><div class="line"></div><div class="row"><span>加速倍率</span><span class="value">1.0×</span></div><div class="control"><button class="step minus" aria-label="降低倍率">−</button><input type="range" min="0.1" max="10" step="0.1" value="1" aria-label="调节倍率"><button class="step plus" aria-label="提高倍率">＋</button></div><div class="foot"><button class="reset">↻ 重置 1×</button><button class="toggle">开始加速</button></div><div class="hint">仅调整网页可识别的动画</div>';
+  panel.innerHTML = '<div class="head"><span>⚡ 加速器</span><button class="collapse" aria-label="收起">−</button></div><div class="line"></div><div class="row"><span>加速倍率</span><span class="value">1.0×</span></div><div class="control"><button class="step minus" aria-label="降低倍率">−</button><input type="range" min="0.1" max="50" step="0.1" value="1" aria-label="调节倍率"><button class="step plus" aria-label="提高倍率">＋</button></div><div class="foot"><button class="reset">↻ 重置 1×</button><button class="toggle">开始加速</button></div><div class="hint">仅调整网页可识别的动画</div>';
   const mini = document.createElement('button');
   mini.className = 'mini'; mini.textContent = '⚡'; mini.setAttribute('aria-label','打开加速器');
   root.appendChild(panel); root.appendChild(mini);
@@ -142,7 +142,7 @@
     if (state.active) refresh();
   }
   function setSpeed(next) {
-    state.speed = Math.max(0.1, Math.min(10, Math.round(next * 10) / 10));
+    state.speed = Math.max(0.1, Math.min(50, Math.round(next * 10) / 10));
     if (state.active) refresh(); render();
   }
   function pauseControlled() {
