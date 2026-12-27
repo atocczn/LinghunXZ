@@ -25,6 +25,8 @@ import android.widget.Toast
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 
 class MainActivity : Activity() {
     private lateinit var container: FrameLayout
@@ -181,6 +183,21 @@ class MainActivity : Activity() {
         )
         setContentView(container)
         enterImmersiveMode()
+        // Inject the engine bridge at document-start in every matching frame, including game iframes.
+        // This must happen before loadUrl so the game engine cannot initialize before the bridge.
+        try {
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+                val frameBridge = assets.open("laya_frame_bridge.js")
+                    .bufferedReader()
+                    .use { it.readText() }
+                WebViewCompat.addDocumentStartJavaScript(webView, frameBridge, setOf("*"))
+            } else {
+                Toast.makeText(this, "当前 WebView 不支持子页面引擎探测", Toast.LENGTH_LONG).show()
+            }
+        } catch (_: Exception) {
+            Toast.makeText(this, "子页面引擎探测初始化失败", Toast.LENGTH_LONG).show()
+        }
+
         // Always request the live website on app launch; each package has isolated login storage.
         webView.loadUrl(GAME_URL)
     }
