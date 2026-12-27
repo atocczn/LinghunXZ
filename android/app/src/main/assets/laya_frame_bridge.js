@@ -5,6 +5,8 @@
   let active = false;
   let timerRef = null;
   let baseScale = 1;
+  let lastAppliedScale = null;
+  let lastAppliedMultiplier = 1;
   let frameId = location.origin + "|" + location.pathname + "|" + Math.random().toString(36).slice(2);
   let lastFound = false;
 
@@ -15,7 +17,9 @@
         if (timer && typeof timer.scale === "number" && Number.isFinite(timer.scale)) {
           if (timer !== timerRef) {
             timerRef = timer;
-            baseScale = timer.scale || 1;
+            baseScale = timer.scale;
+            lastAppliedScale = null;
+            lastAppliedMultiplier = 1;
           }
           return timer;
         }
@@ -26,11 +30,35 @@
 
   function apply() {
     const timer = findTimer();
-    if (!timer) return false;
+    if (!timer) return null;
     try {
-      timer.scale = active ? baseScale * speed : baseScale;
-      return true;
-    } catch (_) { return false; }
+      const current = Number(timer.scale);
+      const multiplier = active ? speed : 1;
+      if (Number.isFinite(current)) {
+        if (lastAppliedScale === null) {
+          if (!active) baseScale = current;
+        } else if (Math.abs(current - lastAppliedScale) > 0.0001) {
+          // Preserve game-side clock changes instead of repeatedly forcing a stale baseline.
+          baseScale = active ? current / Math.max(0.0001, lastAppliedMultiplier) : current;
+        }
+      }
+      const target = baseScale * multiplier;
+      timer.scale = target;
+      lastAppliedScale = target;
+      lastAppliedMultiplier = multiplier;
+      return target;
+    } catch (_) { return null; }
+  }
+
+  function measureScale(timer) {
+    try {
+      const delta = Number(timer && timer.delta);
+      const unscaled = Number(timer && timer.unscaledDelta);
+      if (Number.isFinite(delta) && Number.isFinite(unscaled) && unscaled > 0) {
+        return delta / unscaled;
+      }
+    } catch (_) {}
+    return null;
   }
 
   function forwardToChildren(data) {
@@ -66,8 +94,10 @@
   });
 
   setInterval(() => {
-    const found = !!findTimer();
-    apply();
+    const timer = findTimer();
+    const found = !!timer;
+    const targetScale = apply();
+    const measuredScale = timer ? measureScale(timer) : null;
     if (found !== lastFound || window.parent !== window) {
       lastFound = found;
       if (window.parent !== window) {
@@ -76,7 +106,9 @@
             __lhxzSpeedBridge: true,
             type: "status",
             id: frameId,
-            found
+            found,
+            targetScale,
+            measuredScale
           }, "*");
         } catch (_) {}
       }
