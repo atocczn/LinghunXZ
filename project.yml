@@ -9,8 +9,6 @@ targets:
     platform: iOS
     sources:
       - path: Sources
-    resources:
-      - path: Resources/speed_controller.js
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.atocczn.linghunxzios
