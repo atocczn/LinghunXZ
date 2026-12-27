@@ -39,7 +39,15 @@
     for (const animation of Array.from(managed)) {
       if (animation.playState === 'finished' || !animations.includes(animation)) managed.delete(animation);
     }
-    hint.textContent = animations.length ? ('检测到动画：' + animations.length + ' 项') : '未检测到标准动画；游戏计时/战斗逻辑未加速';
+    const d = window.__lhxzDiagnostics;
+    if (animations.length) {
+      hint.textContent = '网页动画 ' + animations.length + ' 项；倍率已作用于这些动画';
+    } else if (d) {
+      const canvasCount = document.querySelectorAll('canvas').length;
+      hint.textContent = '标准动画 0｜RAF ' + d.rafFired + '｜定时器 ' + (d.timeoutFired + d.intervalFired) + '｜Canvas ' + canvasCount + '｜Worker ' + (d.workersCreated + d.sharedWorkersCreated);
+    } else {
+      hint.textContent = '诊断数据尚未就绪；未确认游戏动画机制';
+    }
   }
   function render() {
     value.textContent = state.speed.toFixed(1) + '×'; slider.value = String(state.speed);
