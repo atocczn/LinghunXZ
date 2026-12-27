@@ -4,6 +4,35 @@
   const state = { speed: 1, active: false };
   const originalRates = new WeakMap(), pausedByUs = new WeakSet();
   const managed = new Set();
+  // LayaAir bridge: its documented main clock is exposed as Laya.timer.scale.
+  let layaTimer = null;
+  let layaBaseScale = 1;
+  let layaDetectedAt = 0;
+  function findLayaTimer() {
+    const candidates = [window.Laya, window.laya];
+    for (const engine of candidates) {
+      try {
+        const timer = engine && engine.timer;
+        if (timer && typeof timer.scale === 'number' && Number.isFinite(timer.scale)) {
+          if (timer !== layaTimer) {
+            layaTimer = timer;
+            layaBaseScale = timer.scale || 1;
+            layaDetectedAt = Date.now();
+          }
+          return timer;
+        }
+      } catch (_) {}
+    }
+    return null;
+  }
+  function applyLayaScale() {
+    const timer = findLayaTimer();
+    if (!timer) return false;
+    try {
+      timer.scale = state.active ? layaBaseScale * state.speed : layaBaseScale;
+      return true;
+    } catch (_) { return false; }
+  }
   const host = document.createElement('div');
   host.id = 'lhxz-speed-controller-host';
   host.style.cssText = 'all:initial;position:fixed;z-index:2147483647;top:12px;right:12px;pointer-events:none;will-change:transform;';
@@ -39,8 +68,11 @@
     for (const animation of Array.from(managed)) {
       if (animation.playState === 'finished' || !animations.includes(animation)) managed.delete(animation);
     }
+    const layaOk = applyLayaScale();
     const d = window.__lhxzDiagnostics;
-    if (animations.length) {
+    if (layaOk) {
+      hint.textContent = 'LayaAir 主时钟已接入；倍率 ' + (state.active ? state.speed.toFixed(1) + '×' : '1.0×');
+    } else if (animations.length) {
       hint.textContent = '网页动画 ' + animations.length + ' 项；倍率已作用于这些动画';
     } else if (d) {
       const canvasCount = document.querySelectorAll('canvas').length;
@@ -117,7 +149,9 @@
   panel.querySelector('.plus').addEventListener('click', () => setSpeed(state.speed + 1.0));
   slider.addEventListener('input', () => setSpeed(Number(slider.value)));
   panel.querySelector('.reset').addEventListener('click', () => { state.active = false; restore(); setSpeed(1); });
-  toggle.addEventListener('click', () => { state.active = !state.active; if (state.active) refresh(); else pauseControlled(); render(); });
+  toggle.addEventListener('click', () => { state.active = !state.active; if (state.active) refresh(); else { pauseControlled(); applyLayaScale(); } render(); });
+  // The game engine may initialize after the WebView's page-finished callback.
+  setInterval(() => { if (findLayaTimer()) { applyLayaScale(); if (state.active) refresh(); } }, 500);
   panel.hidden = true; mini.hidden = false; render();
   setInterval(refresh, 700);
 })();
