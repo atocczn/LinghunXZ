@@ -72,6 +72,6 @@
   slider.addEventListener('input', () => setSpeed(Number(slider.value)));
   panel.querySelector('.reset').addEventListener('click', () => { state.active = false; restore(); setSpeed(1); });
   toggle.addEventListener('click', () => { state.active = !state.active; if (state.active) refresh(); else pauseControlled(); render(); });
-  panel.hidden = false; mini.hidden = true; render();
+  panel.hidden = true; mini.hidden = false; render();
   setInterval(refresh, 700);
 })();
