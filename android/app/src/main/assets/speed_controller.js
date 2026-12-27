@@ -39,13 +39,20 @@
     return null;
   }
   function applyLayaScale() {
-    // Apply the requested multiplier in this frame and propagate it to game iframes.
-    try {
-      if (typeof window.__lhxzApplySpeed === 'function') {
-        window.__lhxzApplySpeed(state.speed, state.active);
-      }
-    } catch (_) {}
+    // The document-start bridge owns the engine clock. Do not apply the multiplier a second time here.
+    const bridgeAvailable = typeof window.__lhxzApplySpeed === 'function';
+    let bridgeTarget = null;
+    if (bridgeAvailable) {
+      try { bridgeTarget = window.__lhxzApplySpeed(state.speed, state.active); } catch (_) {}
+    }
     const timer = findLayaTimer();
+    if (timer && bridgeAvailable) {
+      return {
+        found: true,
+        target: Number.isFinite(bridgeTarget) ? bridgeTarget : Number(timer.scale),
+        measured: measureLayaScale(timer)
+      };
+    }
     if (timer) {
       try {
         const current = Number(timer.scale);
@@ -54,7 +61,6 @@
           if (layaLastAppliedScale === null) {
             if (!state.active) layaBaseScale = current;
           } else if (Math.abs(current - layaLastAppliedScale) > 0.0001) {
-            // Rebase if the game itself changes its clock while the speed controller is active.
             layaBaseScale = state.active
               ? current / Math.max(0.0001, layaLastAppliedMultiplier)
               : current;
