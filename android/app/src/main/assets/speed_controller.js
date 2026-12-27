@@ -25,14 +25,29 @@
     }
     return null;
   }
+  const frameLayaStatus = new Map();
   function applyLayaScale() {
-    const timer = findLayaTimer();
-    if (!timer) return false;
+    // Apply in the top frame, then broadcast the same multiplier to injected child-frame bridges.
     try {
-      timer.scale = state.active ? layaBaseScale * state.speed : layaBaseScale;
-      return true;
-    } catch (_) { return false; }
+      if (typeof window.__lhxzApplySpeed === 'function') {
+        window.__lhxzApplySpeed(state.speed, state.active);
+      }
+    } catch (_) {}
+    const timer = findLayaTimer();
+    if (timer) {
+      try {
+        timer.scale = state.active ? layaBaseScale * state.speed : layaBaseScale;
+        return true;
+      } catch (_) {}
+    }
+    return Array.from(frameLayaStatus.values()).some(Boolean);
   }
+  window.addEventListener('message', event => {
+    const data = event && event.data;
+    if (data && data.__lhxzSpeedBridge === true && data.type === 'status' && typeof data.id === 'string') {
+      frameLayaStatus.set(data.id, !!data.found);
+    }
+  });
   const host = document.createElement('div');
   host.id = 'lhxz-speed-controller-host';
   host.style.cssText = 'all:initial;position:fixed;z-index:2147483647;top:12px;right:12px;pointer-events:none;will-change:transform;';
@@ -71,7 +86,7 @@
     const layaOk = applyLayaScale();
     const d = window.__lhxzDiagnostics;
     if (layaOk) {
-      hint.textContent = 'LayaAir 主时钟已接入；倍率 ' + (state.active ? state.speed.toFixed(1) + '×' : '1.0×');
+      hint.textContent = '已探测到 LayaAir 时钟（含子页面）；倍率 ' + (state.active ? state.speed.toFixed(1) + '×' : '1.0×');
     } else if (animations.length) {
       hint.textContent = '网页动画 ' + animations.length + ' 项；倍率已作用于这些动画';
     } else if (d) {
