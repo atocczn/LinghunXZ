@@ -105,8 +105,8 @@
   }, true);
   panel.querySelector('.collapse').addEventListener('click', () => { panel.hidden = true; mini.hidden = false; });
   mini.addEventListener('click', () => { panel.hidden = false; mini.hidden = true; });
-  panel.querySelector('.minus').addEventListener('click', () => setSpeed(state.speed - 0.1));
-  panel.querySelector('.plus').addEventListener('click', () => setSpeed(state.speed + 0.1));
+  panel.querySelector('.minus').addEventListener('click', () => setSpeed(state.speed - 1.0));
+  panel.querySelector('.plus').addEventListener('click', () => setSpeed(state.speed + 1.0));
   slider.addEventListener('input', () => setSpeed(Number(slider.value)));
   panel.querySelector('.reset').addEventListener('click', () => { state.active = false; restore(); setSpeed(1); });
   toggle.addEventListener('click', () => { state.active = !state.active; if (state.active) refresh(); else pauseControlled(); render(); });
