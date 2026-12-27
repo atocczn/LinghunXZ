@@ -81,6 +81,18 @@ class MainActivity : Activity() {
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
 
         webView.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView, url: String) {
+                super.onPageFinished(view, url)
+                try {
+                    val speedController = assets.open("speed_controller.js")
+                        .bufferedReader()
+                        .use { it.readText() }
+                    view.evaluateJavascript(speedController, null)
+                } catch (_: Exception) {
+                    Toast.makeText(this@MainActivity, "动画调速器加载失败", Toast.LENGTH_SHORT).show()
+                }
+            }
+
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val uri = request.url
                 val scheme = uri.scheme?.lowercase()
