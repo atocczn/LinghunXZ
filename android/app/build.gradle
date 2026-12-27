@@ -15,26 +15,6 @@ android {
         versionName '1.1.0'
     }
 
-    // Three separately installable packages. Each package receives its own
-    // Android sandbox, WebView cookies, local storage and cache.
-    flavorDimensions += 'account'
-    productFlavors {
-        account1 {
-            dimension 'account'
-            resValue 'string', 'app_name', '灵魂序章-账号1'
-        }
-        account2 {
-            dimension 'account'
-            applicationIdSuffix '.account2'
-            resValue 'string', 'app_name', '灵魂序章-账号2'
-        }
-        account3 {
-            dimension 'account'
-            applicationIdSuffix '.account3'
-            resValue 'string', 'app_name', '灵魂序章-账号3'
-        }
-    }
-
     buildTypes {
         release {
             // Debug-key signing makes these cloud-built APKs directly installable for testing.
