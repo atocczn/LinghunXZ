@@ -148,7 +148,7 @@
   panel.querySelector('.minus').addEventListener('click', () => setSpeed(state.speed - 1.0));
   panel.querySelector('.plus').addEventListener('click', () => setSpeed(state.speed + 1.0));
   slider.addEventListener('input', () => setSpeed(Number(slider.value)));
-  panel.querySelector('.reset').addEventListener('click', () => { state.active = false; restore(); setSpeed(1); });
+  panel.querySelector('.reset').addEventListener('click', () => { state.active = false; restore(); applyLayaScale(); setSpeed(1); });
   toggle.addEventListener('click', () => { state.active = !state.active; if (state.active) refresh(); else { pauseControlled(); applyLayaScale(); } render(); });
   // The game engine may initialize after the WebView's page-finished callback.
   setInterval(() => { if (findLayaTimer()) { applyLayaScale(); if (state.active) refresh(); } }, 500);
