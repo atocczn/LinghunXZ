@@ -81,6 +81,18 @@ class MainActivity : Activity() {
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
 
         webView.webViewClient = object : WebViewClient() {
+            override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
+                super.onPageStarted(view, url, favicon)
+                try {
+                    val diagnostics = assets.open("speed_diagnostics.js")
+                        .bufferedReader()
+                        .use { it.readText() }
+                    view.evaluateJavascript(diagnostics, null)
+                } catch (_: Exception) {
+                    // Diagnostics are optional; the game page must continue loading.
+                }
+            }
+
             override fun onPageFinished(view: WebView, url: String) {
                 super.onPageFinished(view, url)
                 try {
