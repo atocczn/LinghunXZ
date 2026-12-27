@@ -6,11 +6,11 @@
   const managed = new Set();
   const host = document.createElement('div');
   host.id = 'lhxz-speed-controller-host';
-  host.style.cssText = 'all:initial;position:fixed;z-index:2147483647;top:12px;right:12px;pointer-events:none;';
+  host.style.cssText = 'all:initial;position:fixed;z-index:2147483647;top:12px;right:12px;pointer-events:none;will-change:transform;';
   (document.documentElement || document.body).appendChild(host);
   const root = host.attachShadow ? host.attachShadow({mode:'open'}) : host;
   const style = document.createElement('style');
-  style.textContent = '*{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",Arial,sans-serif}.panel{width:218px;padding:11px 12px 10px;border:1px solid rgba(149,184,210,.28);border-radius:13px;color:#e9f4ff;background:linear-gradient(155deg,rgba(31,52,75,.97),rgba(13,27,45,.97));box-shadow:0 8px 24px rgba(0,0,0,.38);backdrop-filter:blur(12px);pointer-events:auto}.head{height:19px;display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700;letter-spacing:.3px}.collapse{border:0;background:transparent;color:#c6d8e8;font-size:18px;line-height:16px;padding:0 2px;cursor:pointer}.line{height:1px;background:rgba(181,211,235,.13);margin:7px 0 8px}.row{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#c7d5e2}.value{font-size:17px;font-weight:800;color:#70ead3;font-variant-numeric:tabular-nums}.control{display:flex;align-items:center;gap:7px;margin:7px 0 8px}.step{width:22px;height:22px;border:1px solid rgba(175,204,226,.18);border-radius:6px;background:#263f58;color:#e6f2fc;font-size:17px;line-height:18px;padding:0;cursor:pointer}input[type=range]{flex:1;min-width:0;height:4px;accent-color:#70ead3;cursor:pointer}.foot{display:flex;align-items:center;justify-content:space-between;gap:7px}.reset{border:0;background:transparent;color:#c5d7e6;font-size:10px;padding:6px 2px;white-space:nowrap;cursor:pointer}.toggle{border:0;border-radius:7px;padding:7px 12px;min-width:91px;color:#123c3a;background:linear-gradient(180deg,#8af2d9,#53d6bd);font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer}.toggle.pause{color:#fff;background:linear-gradient(180deg,#6387a6,#456783)}.mini{pointer-events:auto;width:42px;height:42px;border:1px solid rgba(141,203,224,.45);border-radius:50%;color:#9ff5e2;background:linear-gradient(145deg,#284761,#10283f);font-size:20px;box-shadow:0 5px 15px rgba(0,0,0,.35);cursor:pointer}.hint{font-size:9px;color:#8ea8bb;margin-top:5px;min-height:11px}[hidden]{display:none!important}';
+  style.textContent = '*{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",Arial,sans-serif}.panel{width:218px;padding:11px 12px 10px;border:1px solid rgba(149,184,210,.28);border-radius:13px;color:#e9f4ff;background:linear-gradient(155deg,rgba(31,52,75,.97),rgba(13,27,45,.97));box-shadow:0 8px 24px rgba(0,0,0,.38);backdrop-filter:blur(12px);pointer-events:auto}.head{height:19px;display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700;letter-spacing:.3px;cursor:grab;touch-action:none;user-select:none}.collapse{border:0;background:transparent;color:#c6d8e8;font-size:18px;line-height:16px;padding:0 2px;cursor:pointer}.line{height:1px;background:rgba(181,211,235,.13);margin:7px 0 8px}.row{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#c7d5e2}.value{font-size:17px;font-weight:800;color:#70ead3;font-variant-numeric:tabular-nums}.control{display:flex;align-items:center;gap:7px;margin:7px 0 8px}.step{width:22px;height:22px;border:1px solid rgba(175,204,226,.18);border-radius:6px;background:#263f58;color:#e6f2fc;font-size:17px;line-height:18px;padding:0;cursor:pointer}input[type=range]{flex:1;min-width:0;height:4px;accent-color:#70ead3;cursor:pointer}.foot{display:flex;align-items:center;justify-content:space-between;gap:7px}.reset{border:0;background:transparent;color:#c5d7e6;font-size:10px;padding:6px 2px;white-space:nowrap;cursor:pointer}.toggle{border:0;border-radius:7px;padding:7px 12px;min-width:91px;color:#123c3a;background:linear-gradient(180deg,#8af2d9,#53d6bd);font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer}.toggle.pause{color:#fff;background:linear-gradient(180deg,#6387a6,#456783)}.mini{pointer-events:auto;width:42px;touch-action:none;user-select:none;cursor:grab;height:42px;border:1px solid rgba(141,203,224,.45);border-radius:50%;color:#9ff5e2;background:linear-gradient(145deg,#284761,#10283f);font-size:20px;box-shadow:0 5px 15px rgba(0,0,0,.35);cursor:pointer}.hint{font-size:9px;color:#8ea8bb;margin-top:5px;min-height:11px}[hidden]{display:none!important}';
   root.appendChild(style);
   const panel = document.createElement('div');
   panel.className = 'panel';
@@ -39,7 +39,7 @@
     for (const animation of Array.from(managed)) {
       if (animation.playState === 'finished' || !animations.includes(animation)) managed.delete(animation);
     }
-    hint.textContent = animations.length ? ('检测到动画：' + animations.length + ' 项') : '未检测到可调动画；网页计时不受此控制';
+    hint.textContent = animations.length ? ('检测到动画：' + animations.length + ' 项') : '未检测到标准动画；游戏计时/战斗逻辑未加速';
   }
   function render() {
     value.textContent = state.speed.toFixed(1) + '×'; slider.value = String(state.speed);
@@ -65,6 +65,44 @@
     }
     managed.clear();
   }
+  let dragX = 0, dragY = 0, dragMoved = false;
+  function enableDrag(target) {
+    target.addEventListener('pointerdown', event => {
+      if (event.button !== undefined && event.button !== 0) return;
+      if (event.target && event.target.closest && event.target.closest('button.collapse')) return;
+      const startX = event.clientX, startY = event.clientY;
+      const originX = dragX, originY = dragY;
+      dragMoved = false;
+      try { target.setPointerCapture(event.pointerId); } catch (_) {}
+      const move = moveEvent => {
+        const dx = moveEvent.clientX - startX, dy = moveEvent.clientY - startY;
+        if (Math.abs(dx) + Math.abs(dy) > 5) dragMoved = true;
+        if (!dragMoved) return;
+        const rect = host.getBoundingClientRect();
+        const minX = -rect.left + dragX;
+        const maxX = Math.max(minX, window.innerWidth - rect.right + dragX);
+        const minY = -rect.top + dragY;
+        const maxY = Math.max(minY, window.innerHeight - rect.bottom + dragY);
+        dragX = Math.max(minX, Math.min(maxX, originX + dx));
+        dragY = Math.max(minY, Math.min(maxY, originY + dy));
+        host.style.transform = 'translate3d(' + dragX + 'px,' + dragY + 'px,0)';
+        moveEvent.preventDefault();
+      };
+      const end = () => {
+        target.removeEventListener('pointermove', move);
+        target.removeEventListener('pointerup', end);
+        target.removeEventListener('pointercancel', end);
+      };
+      target.addEventListener('pointermove', move);
+      target.addEventListener('pointerup', end);
+      target.addEventListener('pointercancel', end);
+    });
+  }
+  enableDrag(mini);
+  enableDrag(panel.querySelector('.head'));
+  mini.addEventListener('click', event => {
+    if (dragMoved) { event.preventDefault(); event.stopImmediatePropagation(); dragMoved = false; }
+  }, true);
   panel.querySelector('.collapse').addEventListener('click', () => { panel.hidden = true; mini.hidden = false; });
   mini.addEventListener('click', () => { panel.hidden = false; mini.hidden = true; });
   panel.querySelector('.minus').addEventListener('click', () => setSpeed(state.speed - 0.1));
