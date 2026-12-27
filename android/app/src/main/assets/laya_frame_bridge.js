@@ -70,7 +70,7 @@
   }
 
   window.__lhxzApplySpeed = (nextSpeed, nextActive) => {
-    speed = Math.max(0.1, Math.min(10, Number(nextSpeed) || 1));
+    speed = Math.max(0.1, Math.min(50, Number(nextSpeed) || 1));
     active = !!nextActive;
     const appliedScale = apply();
     const message = { __lhxzSpeedBridge: true, type: "speed", speed, active };
@@ -82,7 +82,7 @@
     const data = event && event.data;
     if (!data || data.__lhxzSpeedBridge !== true) return;
     if (data.type === "speed") {
-      speed = Math.max(0.1, Math.min(10, Number(data.speed) || 1));
+      speed = Math.max(0.1, Math.min(50, Number(data.speed) || 1));
       active = !!data.active;
       apply();
       forwardToChildren(data);
